@@ -68,6 +68,19 @@ class TestChiefZeroPortsScanner(unittest.TestCase):
         # Redundant commas and surrounding whitespace are stripped cleanly
         self.assertEqual(parse_port_list("  , 22 , , 80 "), [22, 80])
 
+    def test_parse_port_list_rejects_invalid_bounds(self):
+        """Test that out-of-range and reversed port specs raise ValueError."""
+        # Port 0 and ports above 65535 must be rejected
+        with self.assertRaises(ValueError):
+            parse_port_list("0")
+        with self.assertRaises(ValueError):
+            parse_port_list("70000")
+        # Reversed and excessive ranges must be rejected to prevent DoS
+        with self.assertRaises(ValueError):
+            parse_port_list("8085-8080")
+        with self.assertRaises(ValueError):
+            parse_port_list("1-999999")
+
     def test_check_port_closed(self):
         """Test connecting to a guaranteed closed local port (e.g., 59999)."""
         # Test connecting to an unbound ephemeral port on loopback

@@ -192,10 +192,16 @@ def parse_port_list(spec: str) -> List[int]:
         if "-" in part:
             start_str, end_str = part.split("-", 1)
             start, end = int(start_str), int(end_str)
+            # Enforce valid TCP port bounds and non-reversed range to prevent DoS
+            if not (1 <= start <= 65535 and 1 <= end <= 65535) or start > end:
+                raise ValueError(f"Invalid TCP port range: {part!r} (must be 1-65535 with start <= end)")
             result.update(range(start, end + 1))
         else:
-            # Single port number
-            result.add(int(part))
+            # Single port number validated against TCP port bounds (1-65535)
+            port_num = int(part)
+            if not (1 <= port_num <= 65535):
+                raise ValueError(f"Invalid TCP port: {port_num} (must be 1-65535)")
+            result.add(port_num)
     return sorted(result)
 
 
@@ -221,11 +227,17 @@ def main() -> int:
     # Format JSON output
     formatted_json = json.dumps(result, indent=2)
 
-    # Write receipt if requested by caller
+    # Write receipt atomically if requested by caller, refusing symlink targets
     if args.out:
-        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-        with open(args.out, "w", encoding="utf-8") as f:
+        out_abs = os.path.abspath(args.out)
+        if os.path.islink(out_abs):
+            raise ValueError(f"Refusing to overwrite symlink output path: {args.out}")
+        out_dir = os.path.dirname(out_abs)
+        os.makedirs(out_dir, exist_ok=True)
+        tmp_path = f"{out_abs}.tmp.{os.getpid()}"
+        with open(tmp_path, "w", encoding="utf-8") as f:
             f.write(formatted_json + "\n")
+        os.replace(tmp_path, out_abs)
 
     # Present results in requested format
     if args.json:

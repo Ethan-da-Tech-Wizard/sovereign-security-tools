@@ -2,32 +2,45 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
-    - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
 
-    - name: Run unit tests
-      run: |
-        python3 -m unittest discover -s tests -v
+      - name: Bytecode syntax check
+        run: python3 -m compileall -q scripts tests
 
-    - name: Run adversarial code reviewer
-      run: |
-        python3 scripts/chief_adversarial_reviewer.py scripts/
+      - name: Run unit tests
+        run: python3 -B -m unittest discover -s tests -v
+
+      - name: Run adversarial static code review
+        run: python3 -B scripts/chief_adversarial_reviewer.py scripts/ --no-receipt
+
+      - name: Verify CLI help entrypoints
+        run: |
+          python3 -B scripts/chief_adversarial_reviewer.py --help > /dev/null
+          python3 -B scripts/chief_stride_modeler.py --help > /dev/null
+          python3 -B scripts/chief_zero_ports_scanner.py --help > /dev/null
+          python3 -B scripts/space_weather_telemetry.py --help > /dev/null

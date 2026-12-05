@@ -237,10 +237,16 @@ def main() -> int:
     report = engine.analyze_threats()
     report_json = json.dumps(report, indent=2)
 
-    # Save to file if output path is requested
+    # Save to file atomically if output path is requested, refusing symlink targets
     if args.out:
-        with open(args.out, "w", encoding="utf-8") as f:
+        out_abs = os.path.abspath(args.out)
+        if os.path.islink(out_abs):
+            raise ValueError(f"Refusing to overwrite symlink output path: {args.out}")
+        os.makedirs(os.path.dirname(out_abs), exist_ok=True)
+        tmp_path = f"{out_abs}.tmp.{os.getpid()}"
+        with open(tmp_path, "w", encoding="utf-8") as f:
             f.write(report_json + "\n")
+        os.replace(tmp_path, out_abs)
 
     # Display report on stdout
     if args.json:

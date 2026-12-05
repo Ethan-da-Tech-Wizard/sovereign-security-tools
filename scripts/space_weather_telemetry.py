@@ -58,6 +58,8 @@ from typing import Any, Dict
 # NOAA SWPC (Space Weather Prediction Center) Open API Endpoints
 # Public JSON feed containing real-time values for G, S, and R scales
 NOAA_SCALING_URL = "https://services.swpc.noaa.gov/products/noaa-scales.json"
+# Maximum HTTP response payload size (1 MiB) to bound memory usage
+MAX_RESPONSE_BYTES = 1_048_576
 
 
 def evaluate_kp_index(kp_value: float) -> Dict[str, str]:
@@ -144,9 +146,9 @@ def fetch_space_weather_telemetry(timeout: float = 2.0) -> Dict[str, Any]:
             NOAA_SCALING_URL,
             headers={"User-Agent": "TWU-Magi-Telemetry/1.0 (Ethan-da-Tech-Wizard)"}
         )
-        # Execute HTTP GET with bounded timeout
+        # Execute HTTP GET with bounded timeout and capped response read
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+            data = json.loads(resp.read(MAX_RESPONSE_BYTES).decode("utf-8"))
             # Parse current scales (key "0" represents current observation period)
             current = data.get("0", {})
             g_scale = current.get("G", {}).get("Scale", "0")
@@ -183,9 +185,14 @@ def write_telemetry_receipt(telemetry: Dict[str, Any], target_dir: str = "data/h
     """
     if os.path.isdir(target_dir):
         out_path = os.path.join(target_dir, "space_weather.json")
+        # Refuse overwriting a symlink target to prevent symlink attacks
+        if os.path.islink(out_path):
+            return ""
+        tmp_path = f"{out_path}.tmp.{os.getpid()}"
         try:
-            with open(out_path, "w", encoding="utf-8") as f:
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(telemetry, f, indent=2)
+            os.replace(tmp_path, out_path)
             return out_path
         except OSError:
             pass

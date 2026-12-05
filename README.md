@@ -162,11 +162,13 @@ git clone https://github.com/Ethan-da-Tech-Wizard/sovereign-security-tools.git
 cd sovereign-security-tools
 
 # Run all unit test suites
-python3 -m unittest discover -s tests -v
+python3 -B -m unittest discover -s tests -v
 
 # Run the adversarial static analyzer against scripts/
-python3 scripts/chief_adversarial_reviewer.py --no-receipt scripts/
+python3 -B scripts/chief_adversarial_reviewer.py --no-receipt scripts/
 ```
+
+![Verified Test and CLI Run](docs/assets/verified-run.png)
 
 ---
 

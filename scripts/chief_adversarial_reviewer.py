@@ -377,6 +377,9 @@ def write_review_receipt(report: Dict[str, Any], target_dir: Optional[str] = Non
     dest = Path(target_dir) if target_dir else ROOT / "data" / "health"
     dest.mkdir(parents=True, exist_ok=True)
     receipt_file = dest / "adversarial_review.json"
+    # Refuse overwriting a symlink target to prevent symlink attacks
+    if receipt_file.is_symlink():
+        raise ValueError(f"Refusing to overwrite symlink receipt path: {receipt_file}")
 
     # Step 2: Write atomically to prevent partial reads by dashboard
     temp_file = dest / f"adversarial_review.json.tmp.{os.getpid()}"

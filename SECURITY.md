@@ -31,4 +31,5 @@ Please include:
 ## Scope & Design Guarantees
 
 - All tools in `scripts/` use the Python 3 standard library only (zero third-party runtime dependencies).
-- Scripts are designed to run locally without external telemetry or secret exfiltration (except `space_weather_telemetry.py`, which performs a read-only HTTPS GET to the public NOAA SWPC API with offline fallback).
+- Scripts are designed to run locally without external telemetry or secret exfiltration (except `space_weather_telemetry.py`, which performs a read-only HTTPS GET to the public NOAA SWPC API with bounded response reads and offline fallback).
+- Strict socket/HTTP timeouts, TCP port bounds validation, atomic file writes with symlink checks, and zero `shell=True`, `eval()`, `exec()`, or `pickle` usage.
