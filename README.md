@@ -153,12 +153,26 @@ Key Foundations Taught:
 
 ---
 
-## Running the Unit Tests
+## Quickstart & Running the Unit Tests
 
-Every module is covered by rigorous regression tests:
+Zero external dependencies required — only Python 3.10+.
+
 ```bash
+git clone https://github.com/Ethan-da-Tech-Wizard/sovereign-security-tools.git
+cd sovereign-security-tools
+
+# Run all unit test suites
 python3 -m unittest discover -s tests -v
+
+# Run the adversarial static analyzer against scripts/
+python3 scripts/chief_adversarial_reviewer.py --no-receipt scripts/
 ```
+
+---
+
+## Security Policy
+
+To report a security vulnerability privately, see **[SECURITY.md](SECURITY.md)** or submit a [GitHub Security Advisory](https://github.com/Ethan-da-Tech-Wizard/sovereign-security-tools/security/advisories/new).
 
 ---
 
